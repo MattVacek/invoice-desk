@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Invoice Desk — Zpracování faktur</title>
+<link rel="icon" type="image/png" href="/static/super_car_service_logo.png">
+<link rel="stylesheet" href="/static/style.css?v={{ asset_version }}">
+</head>
+<body>
+  <div class="mobile-topbar">
+    <div class="brand">
+            <span class="brand-name">INVOICE DESK</span>
+    </div>
+    <button class="hamburger-btn" id="hamburger-btn" type="button" aria-label="Menu" aria-expanded="false">
+      <span></span>
+      <span></span>
+      <span></span>
+    </button>
+  </div>
+  <div class="drawer-overlay" id="drawer-overlay" hidden></div>
+
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+                <span class="brand-name">INVOICE DESK</span>
+      </div>
+      <nav class="sidebar-nav">
+        <button class="nav-item active" data-view="upload">Nahrát fakturu</button>
+        <button class="nav-item" data-view="invoices">Faktury</button>
+        <button class="nav-item" data-view="dashboard">Přehled</button>
+        <button class="nav-item" data-view="suppliers">Dodavatelé</button>
+      </nav>
+      <div class="sidebar-footer">
+        <form method="post" action="/logout">
+          <button class="btn-logout" type="submit">Odhlásit se</button>
+        </form>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="content-header">
+        <h1 id="view-title">Nahrát fakturu</h1>
+      </header>
+
+      <main class="content">
+
+        <!-- ===== Upload view ===== -->
+        <section class="view" id="view-upload">
+
+          <section class="hero">
+            <h1>Automatické zpracování faktur</h1>
+            <p>Nahrajte jednu nebo více faktur, které chcete otestovat. Program z nich extrahuje text a připraví strukturovaná data ke kontrole — bez ručního přepisování.</p>
+          </section>
+
+          <section class="card upload-card">
+            <form id="upload-form">
+              <div class="dropzone" id="dropzone">
+                <div class="dropzone-inner">
+                  <span class="dropzone-title" id="dropzone-title">Přetáhněte faktury sem, nebo vyberte níže</span>
+                  <span class="dropzone-sub">PDF, PNG, JPG, WEBP — lze vybrat i více souborů najednou</span>
+                </div>
+                <div class="dropzone-actions">
+                  <label class="btn btn-secondary upload-action-btn" for="camera-input">📷 Vyfotit</label>
+                  <label class="btn btn-secondary upload-action-btn" for="file-input">📁 Vybrat soubory</label>
+                </div>
+              </div>
+              <input type="file" id="file-input" name="file" accept=".pdf,.png,.jpg,.jpeg,.webp" multiple hidden>
+              <input type="file" id="camera-input" name="camera" accept="image/*" capture="environment" hidden>
+              <ul class="staged-files-list" id="staged-files-list" hidden></ul>
+              <label class="skip-review-row">
+                <input type="checkbox" id="skip-review-checkbox">
+                <span>Uložit bez kontroly</span>
+                <span class="info-icon" tabindex="0">ⓘ
+                  <span class="info-tooltip">Faktury se po zpracování automaticky uloží do databáze bez zobrazení kontrolního okna u každé z nich. Vhodné, pokud nahráváte více faktur najednou — ušetří čas, ale přepsané údaje se ručně nezkontrolují.</span>
+                </span>
+              </label>
+              <button type="submit" class="btn btn-primary" id="upload-btn" disabled>Zpracovat faktury</button>
+            </form>
+            <div class="progress-wrap" id="progress-wrap" style="display:none;">
+              <div class="progress-bar"><div class="progress-bar-fill" id="progress-bar-fill"></div></div>
+              <span class="progress-label" id="progress-label">Zpracovávám faktury…</span>
+            </div>
+            <div id="status" class="status"></div>
+          </section>
+
+          <ul id="bulk-save-log" class="bulk-save-log"></ul>
+          <div id="review-cards"></div>
+          <div class="bulk-review-actions" id="bulk-review-actions" hidden>
+            <button type="button" class="btn btn-primary" id="save-all-btn">Uložit všechny faktury</button>
+            <button type="button" class="btn btn-secondary" id="upload-more-btn">Nahrát další</button>
+          </div>
+        </section>
+
+        <!-- ===== Invoices view ===== -->
+        <section class="view" id="view-invoices" hidden>
+          <div class="filter-bar">
+            <div class="filterbar-dates" title="Rozsah dat">
+              <label for="filter-date-from" class="sr-only">Od data</label>
+              <input type="date" id="filter-date-from">
+              <span class="filterbar-dates-sep">–</span>
+              <label for="filter-date-to" class="sr-only">Do data</label>
+              <input type="date" id="filter-date-to">
+            </div>
+            <div class="filterbar-presets">
+              <button class="filterbar-preset-link" id="preset-this-month-btn" type="button">Tento měsíc</button>
+              <span class="filterbar-preset-sep" aria-hidden="true">|</span>
+              <button class="filterbar-preset-link" id="preset-last-month-btn" type="button">Minulý měsíc</button>
+              <span class="filterbar-preset-sep" aria-hidden="true">|</span>
+              <button class="filterbar-preset-link" id="preset-this-year-btn" type="button">Tento rok</button>
+            </div>
+            <div class="filterbar-spacer"></div>
+            <details class="filterbar-more">
+              <summary class="filterbar-more-toggle">Filtrovat dle <span class="filterbar-chevron" aria-hidden="true">⌄</span></summary>
+              <div class="filterbar-more-panel">
+                <div class="filter-field">
+                  <label for="filter-supplier">Dodavatel</label>
+                  <select id="filter-supplier"><option value="">Všichni</option></select>
+                </div>
+                <div class="filter-field">
+                  <label for="filter-mena">Měna</label>
+                  <select id="filter-mena"><option value="">Všechny</option></select>
+                </div>
+                <button class="btn btn-secondary btn-small" id="filter-reset-btn" type="button">Zrušit filtry</button>
+              </div>
+            </details>
+            <div class="filterbar-search" id="filterbar-search">
+              <label for="filter-q" class="sr-only">Hledat</label>
+              <input type="text" id="filter-q" placeholder="Dodavatel, popis, text faktury…">
+              <button class="filterbar-search-btn" id="filter-search-btn" type="button" aria-label="Hledat">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <circle cx="7" cy="7" r="5.25" stroke="currentColor" stroke-width="1.6"></circle>
+                  <line x1="11.1" y1="11.1" x2="15" y2="15" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></line>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="invoice-summary" id="invoice-summary"></div>
+
+          <section class="card">
+            <div class="table-header">
+              <h2>Uložené faktury</h2>
+              <div class="table-header-actions">
+                <a class="btn btn-secondary btn-small" id="export-csv-link" href="/api/invoices/export.csv">Export CSV</a>
+                <span class="table-header-actions-divider" aria-hidden="true"></span>
+                <button class="btn btn-danger btn-small btn-quiet-danger" id="delete-all-btn" type="button">Smazat vše</button>
+              </div>
+            </div>
+            <p class="section-note">V databázi se pak snadno dohledávají jednotlivé faktury i konkrétní položky. Data se dají použít pro sledování ziskovosti napříč obdobím, srovnávání dodavatelů nebo jako podklad pro účetnictví a daňové přiznání.</p>
+            <div class="table-wrap">
+              <table id="invoices-table">
+                <thead>
+                  <tr>
+                    <th></th>
+                    <th>Datum zdanitelného plnění</th>
+                    <th>Dodavatel</th>
+                    <th>Základ</th>
+                    <th>DPH</th>
+                    <th>Celkem</th>
+                    <th>Kč (ekv.)</th>
+                  </tr>
+                </thead>
+                <tbody id="invoices-tbody"></tbody>
+              </table>
+            </div>
+          </section>
+        </section>
+
+        <!-- ===== Suppliers view ===== -->
+        <section class="view" id="view-suppliers" hidden>
+          <section class="card">
+            <div class="table-header">
+              <h2>Dodavatelé</h2>
+            </div>
+            <p class="section-note">Dodavatelé se párují automaticky podle IČO (případně DIČ nebo názvu), takže se stejná firma nezdvojuje při každé nové faktuře.</p>
+            <div class="table-wrap">
+              <table id="suppliers-table">
+                <thead>
+                  <tr>
+                    <th></th>
+                    <th>Název</th>
+                    <th>Základ</th>
+                    <th>DPH</th>
+                    <th>Celkem</th>
+                    <th>Počet faktur</th>
+                  </tr>
+                </thead>
+                <tbody id="suppliers-tbody"></tbody>
+              </table>
+            </div>
+          </section>
+        </section>
+
+        <!-- ===== Dashboard view ===== -->
+        <section class="view" id="view-dashboard" hidden>
+          <div class="stat-grid" id="dashboard-stats"></div>
+
+          <div class="dashboard-stack">
+            <section class="card dashboard-section">
+              <div class="dashboard-section-header">
+                <h2>Výdaje podle měsíce (v Kč)</h2>
+                <select id="dashboard-month-year-select" class="dashboard-year-select" aria-label="Vybrat rok"></select>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>Měsíc</th><th>Základ</th><th>DPH</th><th>Celkem</th></tr></thead>
+                  <tbody id="dashboard-month-czk-tbody"></tbody>
+                </table>
+              </div>
+            </section>
+
+            <section class="card dashboard-section">
+              <h2>Výdaje podle měny</h2>
+              <div class="date-presets dashboard-currency-presets">
+                <button class="btn btn-secondary btn-xsmall" id="dashboard-currency-preset-this-month-btn" type="button">Tento měsíc</button>
+                <button class="btn btn-secondary btn-xsmall" id="dashboard-currency-preset-last-month-btn" type="button">Minulý měsíc</button>
+                <button class="btn btn-secondary btn-xsmall" id="dashboard-currency-preset-this-year-btn" type="button">Tento rok</button>
+                <button class="btn btn-secondary btn-xsmall" id="dashboard-currency-preset-all-time-btn" type="button">Celá historie</button>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>Měna</th><th>Celkem</th><th>Faktur</th></tr></thead>
+                  <tbody id="dashboard-currency-tbody"></tbody>
+                </table>
+              </div>
+            </section>
+
+            <section class="card dashboard-section">
+              <h2>Top dodavatelé</h2>
+              <div class="date-presets dashboard-presets">
+                <button class="btn btn-secondary btn-xsmall" id="dashboard-preset-this-month-btn" type="button">Tento měsíc</button>
+                <button class="btn btn-secondary btn-xsmall" id="dashboard-preset-last-month-btn" type="button">Minulý měsíc</button>
+                <button class="btn btn-secondary btn-xsmall" id="dashboard-preset-this-year-btn" type="button">Tento rok</button>
+                <button class="btn btn-secondary btn-xsmall" id="dashboard-preset-all-time-btn" type="button">Celá historie</button>
+              </div>
+              <div class="supplier-chart-layout">
+                <ul id="dashboard-supplier-legend" class="supplier-legend"></ul>
+                <div class="chart-wrap">
+                  <canvas id="dashboard-supplier-chart" aria-label="Top dodavatelé podle objemu" role="img"></canvas>
+                </div>
+              </div>
+            </section>
+          </div>
+        </section>
+
+      </main>
+
+      <footer class="footer">
+        <p>Invoice Desk — open source, běží na vašem počítači. Faktury, databáze i logy zůstávají u vás; Claude vidí obsah faktury jen při extrakci.</p>
+      </footer>
+    </div>
+  </div>
+
+  <template id="review-card-template">
+    <section class="card result-card">
+      <h2>Náhled extrakce</h2>
+      <p class="result-card-filename"></p>
+      <div class="extraction-warning js-extraction-warning" hidden></div>
+      <div class="fields-panel">
+        <div class="field-row"><label>Dodavatel</label><input class="js-dod-nazev"></div>
+        <div class="field-row two-col">
+          <div><label>Základ (bez DPH)</label><input class="js-zaklad" type="number" step="0.01"></div>
+          <div><label>DPH</label><input class="js-castka-dph" type="number" step="0.01"></div>
+        </div>
+        <div class="field-row two-col">
+          <div><label>Celkem</label><input class="js-castka" type="number" step="0.01" readonly tabindex="-1"></div>
+          <div><label>Měna</label><input class="js-mena"></div>
+        </div>
+      </div>
+      <details class="all-fields-details">
+        <summary>Zobrazit všechna pole</summary>
+        <p class="hint">Zkontrolujte, že přepsaná pole odpovídají originálu, než je uložíte.</p>
+        <div class="review-thumb-wrap js-thumb-wrap"></div>
+        <div class="fields-panel">
+          <div class="field-row two-col">
+            <div><label>IČO</label><input class="js-dod-ico"></div>
+            <div><label>DIČ</label><input class="js-dod-dic"></div>
+          </div>
+          <div class="field-row"><label>Odběratel</label><input class="js-odb-nazev"></div>
+          <div class="field-row two-col">
+            <div><label>IČO</label><input class="js-odb-ico"></div>
+            <div><label>DIČ</label><input class="js-odb-dic"></div>
+          </div>
+          <div class="field-row two-col">
+            <div><label>Datum vystavení</label><input class="js-vystaveni" type="date"></div>
+            <div><label>Datum splatnosti</label><input class="js-splatnost" type="date"></div>
+          </div>
+          <div class="field-row two-col">
+            <div><label>Datum zdanitelného plnění</label><input class="js-dzp" type="date"></div>
+            <div><label>Variabilní symbol</label><input class="js-vs"></div>
+          </div>
+          <div class="field-row"><label>Jazyk</label><input class="js-jazyk"></div>
+          <div class="field-row"><label>Popis (pro budoucí vyhledávání)</label><textarea class="js-popis" rows="2"></textarea></div>
+        </div>
+      </details>
+      <div class="result-actions">
+        <button type="button" class="btn btn-primary js-save-btn">Uložit do databáze</button>
+        <button type="button" class="btn btn-secondary js-discard-btn">Zahodit</button>
+      </div>
+      <div class="status js-save-status"></div>
+    </section>
+  </template>
+
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <div id="edit-modal" class="modal-overlay" hidden>
+    <div class="modal edit-modal" role="dialog" aria-modal="true" aria-labelledby="edit-modal-title">
+      <h2 id="edit-modal-title">Upravit fakturu</h2>
+      <div class="fields-panel">
+        <div class="field-row"><label>Dodavatel</label><input id="edit-dod-nazev"></div>
+        <div class="field-row two-col">
+          <div><label>Základ (bez DPH)</label><input id="edit-zaklad" type="number" step="0.01"></div>
+          <div><label>DPH</label><input id="edit-castka-dph" type="number" step="0.01"></div>
+        </div>
+        <div class="field-row two-col">
+          <div><label>Celkem</label><input id="edit-castka" type="number" step="0.01" readonly tabindex="-1"></div>
+          <div><label>Měna</label><input id="edit-mena"></div>
+        </div>
+      </div>
+      <details class="all-fields-details">
+        <summary>Zobrazit všechna pole</summary>
+        <div class="fields-panel">
+          <div class="field-row two-col">
+            <div><label>IČO</label><input id="edit-dod-ico"></div>
+            <div><label>DIČ</label><input id="edit-dod-dic"></div>
+          </div>
+          <div class="field-row"><label>Odběratel</label><input id="edit-odb-nazev"></div>
+          <div class="field-row two-col">
+            <div><label>IČO</label><input id="edit-odb-ico"></div>
+            <div><label>DIČ</label><input id="edit-odb-dic"></div>
+          </div>
+          <div class="field-row two-col">
+            <div><label>Datum vystavení</label><input id="edit-vystaveni" type="date"></div>
+            <div><label>Datum splatnosti</label><input id="edit-splatnost" type="date"></div>
+          </div>
+          <div class="field-row two-col">
+            <div><label>Datum zdanitelného plnění</label><input id="edit-dzp" type="date"></div>
+            <div><label>Variabilní symbol</label><input id="edit-vs"></div>
+          </div>
+          <div class="field-row"><label>Jazyk</label><input id="edit-jazyk"></div>
+          <div class="field-row"><label>Popis</label><textarea id="edit-popis" rows="2"></textarea></div>
+        </div>
+      </details>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" id="edit-modal-cancel">Zrušit</button>
+        <button type="button" class="btn btn-primary" id="edit-modal-save">Uložit změny</button>
+      </div>
+      <div class="status" id="edit-modal-status"></div>
+    </div>
+  </div>
+
+  <div id="confirm-modal" class="modal-overlay" hidden>
+    <div class="modal" role="alertdialog" aria-modal="true" aria-labelledby="confirm-modal-title">
+      <h2 id="confirm-modal-title"></h2>
+      <p id="confirm-modal-body"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" id="confirm-modal-cancel">Zrušit</button>
+        <button type="button" class="btn btn-danger" id="confirm-modal-confirm">Smazat</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <script src="/static/app.js?v={{ asset_version }}"></script>
+</body>
+</html>

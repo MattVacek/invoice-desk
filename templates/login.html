@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Invoice Desk — Přihlášení</title>
+<link rel="icon" type="image/png" href="/static/super_car_service_logo.png">
+<link rel="stylesheet" href="/static/style.css?v={{ asset_version }}">
+<style>
+  body { display: flex; flex-direction: column; min-height: 100vh; background: radial-gradient(120% 90% at 50% -10%, #f4ecd9 0%, #fbfaf8 45%, var(--gray-100) 100%); }
+  .topbar { flex-shrink: 0; display: flex; justify-content: center; padding: 28px 0 0; }
+  .topbar .brand {
+    border-bottom: none;
+    padding: 10px 20px;
+    border-radius: 999px;
+    background: linear-gradient(165deg, #171716, #0a0a0a);
+    box-shadow: var(--shadow-md);
+  }
+  .login-wrap { flex: 1; display: flex; align-items: center; justify-content: center; max-width: 380px; margin: 0 auto; padding: 0 16px; }
+  .login-card { padding: 34px 32px; }
+  .login-card h1 { font-size: 21px; font-weight: 650; letter-spacing: -0.01em; margin: 0 0 6px; }
+  .login-card label { display: block; margin: 16px 0 6px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; font-weight: 600; color: var(--gray-600); }
+  .login-card input {
+    width: 100%; box-sizing: border-box; padding: 11px 13px; font-size: 14.5px;
+    border: 1px solid var(--gray-200); border-radius: var(--radius-sm); background: var(--gray-100);
+    font-family: inherit; transition: border-color 0.15s var(--ease), background 0.15s var(--ease), box-shadow 0.15s var(--ease);
+  }
+  .login-card input:focus { outline: none; border-color: var(--accent); background: var(--white); box-shadow: 0 0 0 3px rgba(168, 121, 47, 0.16); }
+  .login-card button { margin-top: 22px; width: 100%; text-align: center; padding: 12px 18px; }
+  .login-error { color: var(--danger); margin-top: 14px; font-size: 13px; }
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+            <span class="brand-name">INVOICE DESK</span>
+    </div>
+  </header>
+
+  <main class="login-wrap">
+    <section class="card login-card">
+      <h1>Přihlášení</h1>
+      <form method="post" action="{{ url_for('login', next=request.args.get('next')) }}">
+        <label for="username">Uživatelské jméno</label>
+        <input type="text" id="username" name="username" autocomplete="username" required autofocus value="{{ request.form.get('username', '') }}">
+        <label for="password">Heslo</label>
+        <input type="password" id="password" name="password" autocomplete="current-password" required>
+        <button type="submit" class="btn btn-primary">Přihlásit se</button>
+      </form>
+      {% if error %}
+      <p class="login-error">{{ error }}</p>
+      {% endif %}
+    </section>
+  </main>
+</body>
+</html>
